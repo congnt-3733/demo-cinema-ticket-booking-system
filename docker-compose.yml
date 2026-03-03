@@ -1,0 +1,45 @@
+version: '3.8'
+
+services:
+  db:
+    image: mysql:8.0
+    container_name: cinema-db
+    restart: always
+    environment:
+      MYSQL_DATABASE: cinema
+      MYSQL_USER: springuser
+      MYSQL_PASSWORD: ThePassword
+      MYSQL_ROOT_PASSWORD: rootpassword
+    ports:
+      - "3306:3306"
+    healthcheck:
+      test: ["CMD", "mysqladmin" ,"ping", "-h", "localhost"]
+      interval: 5s
+      timeout: 5s
+      retries: 10
+
+  backend:
+    build: ./backend
+    container_name: cinema-backend
+    ports:
+      - "8080:8080"
+    depends_on:
+      db:
+        condition: service_healthy
+    environment:
+      # Use "db" as the hostname, matching the service name below
+      - SPRING_DATASOURCE_URL=jdbc:mysql://db:3306/cinema?allowPublicKeyRetrieval=true&useSSL=false
+      - SPRING_DATASOURCE_USERNAME=springuser
+      - SPRING_DATASOURCE_PASSWORD=ThePassword
+
+  frontend:
+    build: 
+      context: ./frontend
+      args:
+        - REACT_APP_API_KEY=e2d2b09aebdfaae4555e92b11fc6d4e6
+        - REACT_APP_ACCESS_TOKEN=eyJhbGciOiJIUzI1NiJ9.eyJhdWQiOiJlMmQyYjA5YWViZGZhYWU0NTU1ZTkyYjExZmM2ZDRlNiIsIm5iZiI6MTc3MjQ0Njg0NC45NTYsInN1YiI6IjY5YTU2NDdjZDUyMTBhZTJkOWUyYmRiNyIsInNjb3BlcyI6WyJhcGlfcmVhZCJdLCJ2ZXJzaW9uIjoxfQ.poDOEKLsAuxbgUT1ZAs6rGB5HnoRtMeLpWyhkA-0Ft0
+    container_name: cinema-frontend
+    ports:
+      - "3000:80"
+    depends_on:
+      - backend
